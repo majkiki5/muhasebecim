@@ -63,6 +63,7 @@ h2{font-size:18px;font-weight:600;margin:28px 0 10px;letter-spacing:-.01em}
 .tbl td:first-child,.tbl th:first-child{text-align:left}
 .scroll{overflow-x:auto}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.wf>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}.wf .sub{color:var(--mut)}.wf .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-weight:600}.wf .fin{font:500 clamp(28px,8vw,40px)/1.1 Geist,system-ui,-apple-system,sans-serif;letter-spacing:-.02em;padding-top:4px}.wf .fin span:first-child{font-size:15px;font-weight:600;align-self:center}
 .tab{flex:1;border:0;background:none;color:var(--mut);font:500 12px Geist,system-ui,-apple-system,sans-serif;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
 .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
 .tab[aria-current=page]{color:var(--ink)}.tab[aria-current=page] svg{stroke:var(--acc)}
@@ -140,6 +141,13 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
     <p class="note">Hafta sonuna denk gelen tarihler pazartesiye kaydırıldı; resmi tatilleri GİB takviminden kontrol et. Ödediklerini işaretleyebilirsin.</p>
   </section>
 
+  <section id="v-okul" hidden>
+    <div class="readout" id="okulTop"></div>
+    <div class="acts"><button class="btn p" id="addOkul" type="button">+ Bu ayın hesabını yap</button></div>
+    <div id="okulList"></div>
+    <p class="note">Değerler bir önceki aydan gelir; sadece değişeni düzeltirsin. "Fatura oluştur" ile çıkan tutar Faturalar'a geçer ve vergi hesabına katılır.</p>
+  </section>
+
   <section id="v-ayarlar" hidden>
     <div class="card" style="padding:4px 14px 14px">
       <label for="sYear">Vergi yılı</label><select id="sYear"></select>
@@ -168,6 +176,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
   <button class="tab" data-v="faturalar" type="button"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg>Faturalar</button>
   <button class="tab" data-v="giderler" type="button"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM10 8h4M10 12h4"/></svg>Giderler</button>
   <button class="tab" data-v="odemeler" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Ödemeler</button>
+  <button class="tab" data-v="okul" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/></svg>Okul</button>
   <button class="tab" data-v="ayarlar" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ayarlar</button>
 </nav>
 
@@ -358,12 +367,12 @@ const fmt2 = n => fmt(n, 2);
 const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const MNL = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const dTR = d => { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${+dd} ${MN[+m - 1]} ${y}`; };
-const parseNum = v => { if (typeof v === 'number') return v; let s = String(v || '').replace(/[\s₺TL]/gi, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const n = parseFloat(s); return isNaN(n) ? 0 : n; };
+const parseNum = v => { if (typeof v === 'number') return v; let s = String(v || '').replace(/[\s₺TL]/gi, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const DEF = { year: new Date().getFullYear() < 2026 ? 2026 : new Date().getFullYear(), kdv: 20, stopaj: false, stopajRate: 20, genc: false, bagkur: true, bagkurAmt: 10156.73, demirbasLimit: 12000 };
-const S = { settings: { ...DEF }, inv: [], exp: [], fix: [], paid: {} };
+const S = { settings: { ...DEF }, inv: [], exp: [], fix: [], okul: [], paid: {} };
 let avg = false, view = 'ozet', gTab = 'exp', pTab = 'up';
 const LS = 'muhasebecim-v1';
 
@@ -378,7 +387,7 @@ let saveT;
 function persist() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
-    const data = JSON.parse(JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, paid: S.paid }));
+    const data = JSON.parse(JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, okul: S.okul, paid: S.paid }));
     idb.set('kv', 'state', data).catch(() => { try { localStorage.setItem(LS, JSON.stringify(data)); } catch (e) { toast('Kaydedilemedi! Yedek al.'); } });
   }, 150);
 }
@@ -388,7 +397,7 @@ async function loadState() {
   let d = null;
   try { d = await idb.get('kv', 'state'); } catch (e) { }
   if (!d) try { d = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { }
-  if (d) { S.inv = d.inv || []; S.exp = d.exp || []; S.fix = d.fix || []; S.paid = d.paid || {}; S.settings = { ...DEF, ...d.settings }; }
+  if (d) { S.inv = d.inv || []; S.exp = d.exp || []; S.fix = d.fix || []; S.okul = d.okul || []; S.paid = d.paid || {}; S.settings = { ...DEF, ...d.settings }; }
 }
 function upsert(kind, obj) {
   const arr = S[kind]; const i = arr.findIndex(x => x.id === obj.id);
@@ -417,6 +426,7 @@ function render() {
   if (view === 'faturalar') renderInv(Y);
   if (view === 'giderler') renderExp(Y);
   if (view === 'odemeler') renderPays(Y, t);
+  if (view === 'okul') renderOkul();
   if (view === 'ayarlar') renderSet();
 }
 
@@ -493,6 +503,61 @@ function renderPays(Y, t) {
     return `${h}<div class="card rows" style="margin-bottom:6px"><div class="${paid ? 'paid' : ''}"><label class="gl" style="margin:0;color:inherit"><input type="checkbox" class="pbox" data-pk="${esc(p.key)}" ${paid ? 'checked' : ''} aria-label="Ödendi"><div><div class="t">${esc(p.label)}${p.est ? '<span class="tag">tahmini</span>' : ''}</div><div class="s">${dTR(p.date)}${p.note ? ' · ' + esc(p.note) + ' ₺' : ''}</div></div></label><div class="num t">${fmt(p.amount)}</div></div></div>`;
   }).join('') : '<div class="empty card">Liste boş.</div>';
 }
+function hakedis(r) {
+  const ciro = +r.ciro || 0, rate = +r.kdvRate || 0;
+  const kdv = r.kdvMode === 'yuzde' ? ciro * rate / 100 : ciro - ciro / (1 + rate / 100);
+  const gider = (+r.a1 || 0) + (+r.a2 || 0) + (+r.fr || 0);
+  const kalan = ciro - kdv - gider, pay = kalan / 2, ben = pay + (+r.ekstra || 0), kdv20 = ben * 0.2;
+  return { ciro, kdv, gider, kalan, okul: pay, pay, ben, kdv20, fatura: ben + kdv20 };
+}
+const ayAd = ym => ym ? `${MNL[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}` : '';
+function wfHTML(r) {
+  const h = hakedis(r), row = (a, b, c = '') => `<div class="${c}"><span>${a}</span><span class="num">${b}</span></div>`;
+  return row('Toplam ciro', fmt2(h.ciro)) +
+    row(`− KDV %${+r.kdvRate || 0}${r.kdvMode === 'yuzde' ? '' : ' (içinden)'}`, fmt2(h.kdv), 'sub') +
+    row(`− ${esc(r.a1Ad || 'Antrenör 1')}`, fmt2(+r.a1 || 0), 'sub') + row(`− ${esc(r.a2Ad || 'Antrenör 2')}`, fmt2(+r.a2 || 0), 'sub') +
+    row('− Franchise', fmt2(+r.fr || 0), 'sub') + row('Kalan', fmt2(h.kalan), 'tot') +
+    row('Okulun payı (½)', fmt2(h.okul), 'sub') + row('Benim payım (½)', fmt2(h.pay)) +
+    row('+ Ekstra', fmt2(+r.ekstra || 0), 'sub') + row('Benim toplamım (KDV hariç)', fmt2(h.ben), 'tot') +
+    row('+ KDV %20', fmt2(h.kdv20), 'sub') + row('Okuldan alacağım', fmt2(h.fatura), 'tot fin');
+}
+function renderOkul() {
+  const L = [...S.okul].sort((a, b) => (b.ay || '').localeCompare(a.ay || ''));
+  const last = L[0];
+  $('okulTop').innerHTML = last ? `<div class="lbl">${esc(ayAd(last.ay))} · okuldan alacağın</div><div class="big num">${fmt(hakedis(last).fatura)}</div><div class="split mut"><span>Senin payın <b class="num">${fmt(hakedis(last).ben)}</b></span><span>Okulun payı <b class="num">${fmt(hakedis(last).okul)}</b></span></div><div style="height:10px"></div>` : '<div class="lbl">Okul hesabı</div><div class="empty" style="padding:18px 0 8px">Henüz hesap yok. Ciroyu, antrenör maaşlarını, franchise ve ekstra tutarı gir; okuldan alacağın tutarı hemen hesaplayayım.</div>';
+  $('okulList').innerHTML = L.length ? '<div class="card rows">' + L.map(r => { const h = hakedis(r); return `<div data-okul="${esc(r.id)}" role="button" tabindex="0"><div><div class="t">${esc(ayAd(r.ay))}${r.invId && S.inv.some(i => i.id === r.invId) ? '<span class="tag">faturalandı</span>' : ''}</div><div class="s num">Ciro ${fmt(h.ciro)} · payın ${fmt(h.ben)}</div></div><div class="num t">${fmt(h.fatura)}</div></div>`; }).join('') + '</div>' : '';
+}
+function okulForm(r) {
+  const n = !r, prev = [...S.okul].sort((a, b) => (b.ay || '').localeCompare(a.ay || ''))[0] || {};
+  const t = today().slice(0, 7);
+  r = r ? { ...r } : { id: uid('okul'), kind: 'okul', ay: t, okulAd: prev.okulAd || '', ciro: '', kdvRate: prev.kdvRate ?? 10, kdvMode: prev.kdvMode || 'ic', a1Ad: prev.a1Ad || '', a1: prev.a1 ?? '', a2Ad: prev.a2Ad || '', a2: prev.a2 ?? '', fr: prev.fr ?? '', ekstra: prev.ekstra ?? '' };
+  const nv = x => x === '' || x == null ? '' : String(x).replace('.', ',');
+  open(`<h2 style="margin-top:0">${n ? 'Okul hesabı' : 'Okul hesabını düzenle'}</h2>
+  <div class="g2"><div><label for="oM">Ay</label><input type="month" id="oM" value="${esc(r.ay)}"></div><div><label for="oO">Okul</label><input id="oO" value="${esc(r.okulAd)}" placeholder="Okul adı"></div></div>
+  <label for="oC">Toplam ciro (KDV dahil)</label><input id="oC" inputmode="decimal" value="${esc(nv(r.ciro))}" placeholder="0,00">
+  <div class="g2"><div><label for="oKR">Ciro KDV %</label><input id="oKR" inputmode="decimal" value="${esc(nv(r.kdvRate))}"></div><div><label for="oKM">KDV nasıl düşülsün</label><select id="oKM"><option value="ic" ${r.kdvMode !== 'yuzde' ? 'selected' : ''}>Ciro içinden ayır</option><option value="yuzde" ${r.kdvMode === 'yuzde' ? 'selected' : ''}>Cironun %'si kadar düş</option></select></div></div>
+  <div class="g2"><div><label for="o1A">1. antrenör</label><input id="o1A" value="${esc(r.a1Ad)}" placeholder="Ad"></div><div><label for="o1">Maaş</label><input id="o1" inputmode="decimal" value="${esc(nv(r.a1))}" placeholder="0,00"></div></div>
+  <div class="g2"><div><label for="o2A">2. antrenör</label><input id="o2A" value="${esc(r.a2Ad)}" placeholder="Ad"></div><div><label for="o2">Maaş</label><input id="o2" inputmode="decimal" value="${esc(nv(r.a2))}" placeholder="0,00"></div></div>
+  <div class="g2"><div><label for="oF">Franchise</label><input id="oF" inputmode="decimal" value="${esc(nv(r.fr))}" placeholder="0,00"></div><div><label for="oE">Ekstra (benim payıma)</label><input id="oE" inputmode="decimal" value="${esc(nv(r.ekstra))}" placeholder="0,00"></div></div>
+  <div class="calcbox wf" id="oCalc"></div>
+  <div class="acts"><button class="btn p" id="oOk" type="button">Kaydet</button><button class="btn" id="oInv" type="button">Kaydet ve fatura oluştur</button><button class="btn" id="oX" type="button">Vazgeç</button>${n ? '' : '<button class="btn d" id="oDel" type="button">Sil</button>'}</div>`);
+  const read = () => ({ ...r, ay: v('oM').value || t, okulAd: v('oO').value.trim(), ciro: parseNum(v('oC').value), kdvRate: parseNum(v('oKR').value), kdvMode: v('oKM').value, a1Ad: v('o1A').value.trim(), a1: parseNum(v('o1').value), a2Ad: v('o2A').value.trim(), a2: parseNum(v('o2').value), fr: parseNum(v('oF').value), ekstra: parseNum(v('oE').value) });
+  const upd = () => { v('oCalc').innerHTML = wfHTML(read()); };
+  body.querySelectorAll('input,select').forEach(x => x.addEventListener('input', upd)); upd();
+  const ok = () => { const x = read(); if (!x.ciro) { v('oC').focus(); return null; } upsert('okul', x); return x; };
+  v('oX').onclick = close;
+  v('oOk').onclick = () => { if (ok()) close(); };
+  v('oInv').onclick = () => {
+    const x = ok(); if (!x) return;
+    const ex = x.invId && S.inv.find(i => i.id === x.invId);
+    const [y, m] = x.ay.split('-').map(Number), last = new Date(y, m, 0).getDate();
+    const d = today().slice(0, 7) === x.ay ? today() : `${x.ay}-${String(last).padStart(2, '0')}`;
+    const inv = ex ? { ...ex, brut: r2(hakedis(x).ben) } : { id: uid('inv'), kind: 'inv', date: d, client: x.okulAd || 'Okul', desc: `${ayAd(x.ay)} hakedişi`, brut: r2(hakedis(x).ben), kdvRate: 20 };
+    if (!ex) upsert('okul', { ...x, invId: inv.id });
+    invForm(inv);
+  };
+  if (!n) confirmDel(v('oDel'), () => { remove('okul', r.id); close(); });
+}
 function renderSet() {
   const s = S.settings;
   $('sYear').innerHTML = [2026, 2027, 2028].map(y => `<option ${y === +s.year ? 'selected' : ''}>${y}</option>`).join('');
@@ -510,7 +575,7 @@ const catOpts = sel => CATS.map(c => `<option value="${c.id}" ${c.id === sel ? '
 const v = id => body.querySelector('#' + id);
 
 function invForm(i = {}, photoUrl) {
-  const s = S.settings, n = !i.id;
+  const s = S.settings, n = !i.id || !S.inv.some(x => x.id === i.id);
   i = { id: i.id || uid('inv'), kind: 'inv', date: i.date || today(), client: i.client || '', desc: i.desc || 'Danışmanlık hizmeti', brut: i.brut ?? '', kdvRate: i.kdvRate ?? s.kdv, stopaj: i.stopaj ?? s.stopaj, stopajRate: i.stopajRate ?? s.stopajRate, tevkifat: i.tevkifat ?? 0, status: i.status || 'kesildi', photo: i.photo || '' };
   open(`<h2 style="margin-top:0">${n ? 'Yeni fatura / makbuz' : 'Faturayı düzenle'}</h2>
   ${photoUrl ? `<img class="prev" src="${photoUrl}" alt="">` : ''}<div id="aiNote"></div>
@@ -683,13 +748,13 @@ async function save(filename, data) {
 }
 $('csv').onclick = () => save(`muhasebecim-${S.settings.year}.csv`, csvText());
 $('cpy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); toast('Özet kopyalandı.'); } catch (e) { toast('Kopyalanamadı.'); } };
-$('bkp').onclick = () => save(`muhasebecim-yedek-${today()}.json`, JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, paid: S.paid }, null, 1));
+$('bkp').onclick = () => save(`muhasebecim-yedek-${today()}.json`, JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, okul: S.okul, paid: S.paid }, null, 1));
 $('imp').onclick = () => $('jsonFile').click();
 $('jsonFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); let n = 0;
-    for (const k of ['inv', 'exp', 'fix']) for (const x of (Array.isArray(d[k]) ? d[k] : [])) { if (x && typeof x === 'object' && x.id) { const o = { ...x, kind: k }; const arr = S[k]; const i = arr.findIndex(y => y.id === o.id); i >= 0 ? arr[i] = o : arr.push(o); await put(o.id, o); n++; } }
+    for (const k of ['inv', 'exp', 'fix', 'okul']) for (const x of (Array.isArray(d[k]) ? d[k] : [])) { if (x && typeof x === 'object' && x.id) { const o = { ...x, kind: k }; const arr = S[k]; const i = arr.findIndex(y => y.id === o.id); i >= 0 ? arr[i] = o : arr.push(o); await put(o.id, o); n++; } }
     if (d.settings) S.settings = { ...DEF, ...d.settings }; if (d.paid) S.paid = { ...S.paid, ...d.paid }; persist();
     toast(n + ' kayıt yüklendi.'); render();
   } catch (err) { toast('Dosya okunamadı.'); }
@@ -705,13 +770,15 @@ $('pA').onclick = () => { pTab = 'up'; render(); }; $('pB').onclick = () => { pT
 $('addInv').onclick = () => invForm(); $('scanInv').onclick = () => pick('inv');
 $('addExp').onclick = () => expForm(); $('scanExp').onclick = () => pick('exp');
 $('addFix').onclick = () => fixForm();
+$('addOkul').onclick = () => okulForm();
 const openRow = e => {
-  const r = e.target.closest('[data-inv],[data-exp],[data-fix]'); if (!r) return;
+  const r = e.target.closest('[data-inv],[data-exp],[data-fix],[data-okul]'); if (!r) return;
   if (r.dataset.inv) invForm(S.inv.find(x => x.id === r.dataset.inv));
   if (r.dataset.exp) expForm(S.exp.find(x => x.id === r.dataset.exp));
   if (r.dataset.fix) fixForm(S.fix.find(x => x.id === r.dataset.fix));
+  if (r.dataset.okul) okulForm(S.okul.find(x => x.id === r.dataset.okul));
 };
-['invList', 'expList', 'fixList'].forEach(id => { $(id).addEventListener('click', openRow); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); }); });
+['invList', 'expList', 'fixList', 'okulList'].forEach(id => { $(id).addEventListener('click', openRow); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); }); });
 $('payList').addEventListener('change', e => { const k = e.target.dataset.pk; if (!k) return; if (e.target.checked) S.paid[k] = true; else delete S.paid[k]; persist(); render(); });
 $('sBk').addEventListener('change', () => { $('bkRow').hidden = !$('sBk').checked; });
 $('saveSet').onclick = () => { S.settings = { ...S.settings, year: +$('sYear').value, kdv: parseNum($('sKdv').value) || 20, stopajRate: parseNum($('sStR').value) || 20, stopaj: $('sSt').checked, genc: $('sGenc').checked, bagkur: $('sBk').checked, bagkurAmt: parseNum($('sBkA').value) || 10156.73, demirbasLimit: parseNum($('sDem').value) || 12000 }; persist(); toast('Ayarlar kaydedildi.'); render(); };
