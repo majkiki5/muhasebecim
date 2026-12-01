@@ -64,6 +64,8 @@ h2{font-size:18px;font-weight:600;margin:28px 0 10px;letter-spacing:-.01em}
 .scroll{overflow-x:auto}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .wf>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}.wf .sub{color:var(--mut)}.wf .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-weight:600}.wf .fin{font:500 clamp(28px,8vw,40px)/1.1 Geist,system-ui,-apple-system,sans-serif;letter-spacing:-.02em;padding-top:4px}.wf .fin span:first-child{font-size:15px;font-weight:600;align-self:center}
+.gear{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}.gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
+.kbar{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;font-size:13px}
 .tab{flex:1;border:0;background:none;color:var(--mut);font:500 12px Geist,system-ui,-apple-system,sans-serif;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
 .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
 .tab[aria-current=page]{color:var(--ink)}.tab[aria-current=page] svg{stroke:var(--acc)}
@@ -95,7 +97,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>Muhasebecim</h1><button class="chip" id="yearChip" type="button"></button></div>
+  <div class="top"><h1>Muhasebecim</h1><div style="display:flex;gap:8px;align-items:center"><button class="chip" id="yearChip" type="button"></button><button class="gear" id="gear" type="button" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></div></div>
   <div id="banner" class="banner" hidden></div>
 
   <section id="v-ozet">
@@ -129,7 +131,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
       <div id="expList"></div>
     </div>
     <div id="gFix" hidden>
-      <div class="acts"><button class="btn p" id="addFix" type="button">+ Sabit gider ekle</button></div>
+      <div class="acts"><button class="btn p" id="addFix" type="button">+ Sabit gider ekle</button><button class="btn" id="addCal" type="button">+ Çalışan ekle</button></div>
       <div id="fixList"></div>
       <p class="note">Sabit giderler her ay kendiliğinden gider ve ödeme takvimine eklenir. Bağ-Kur'u Ayarlar'dan aç/kapat.</p>
     </div>
@@ -139,6 +141,13 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
     <div class="seg" role="group"><button type="button" id="pA" aria-pressed="true">Yaklaşan</button><button type="button" id="pB" aria-pressed="false">Geçmiş</button></div>
     <div id="payList"></div>
     <p class="note">Hafta sonuna denk gelen tarihler pazartesiye kaydırıldı; resmi tatilleri GİB takviminden kontrol et. Ödediklerini işaretleyebilirsin.</p>
+  </section>
+
+  <section id="v-kartlar" hidden>
+    <div class="readout" id="kartTop"></div>
+    <div class="acts"><button class="btn p" id="addKart" type="button">+ Ekstre ekle</button></div>
+    <div id="kartList"></div>
+    <p class="note">Ekstre kesildiğinde dönem borcunu gir; son ödeme tarihi Ödemeler'e eklenir. Kartla yaptığın işle ilgili harcamaların gider olarak düşmesi için fişlerini ayrıca Giderler'e eklemen gerekir.</p>
   </section>
 
   <section id="v-okul" hidden>
@@ -160,6 +169,10 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
       <label class="chk"><input type="checkbox" id="sBk"> Bağ-Kur primi ödüyorum</label>
       <div id="bkRow"><label for="sBkA">Aylık Bağ-Kur primi (TL)</label><input id="sBkA" inputmode="decimal"><div class="note">2026 en düşük, 5 puan indirimli: 10.156,73 TL. Prim gider olarak düşülür, ödemesi takip eden ayın sonundadır.</div></div>
       <label for="sDem">Doğrudan gider yazılan demirbaş sınırı (TL, KDV hariç)</label><input id="sDem" inputmode="decimal">
+      <h2 style="font-size:16px;margin:22px 0 0">Çalışanlar</h2>
+      <div class="g2"><div><label for="sAsg">Brüt asgari ücret (<span id="sAsgY"></span>)</label><input id="sAsg" inputmode="decimal"></div><div><label for="sIsv">İşveren SGK oranı %</label><input id="sIsv" inputmode="decimal"></div></div>
+      <div class="note" id="sAsgNote"></div>
+      <label class="chk"><input type="checkbox" id="sDes"> Asgari ücret desteğinden yararlanıyorum</label>
       <div class="acts"><button class="btn p" id="saveSet" type="button">Kaydet</button></div>
     </div>
     <h2>Muhasebeciye gönder</h2>
@@ -175,9 +188,9 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
   <button class="tab" data-v="ozet" type="button"><svg viewBox="0 0 24 24"><path d="M4 18h16M6 18V11M11 18V6M16 18v-9"/></svg>Özet</button>
   <button class="tab" data-v="faturalar" type="button"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg>Faturalar</button>
   <button class="tab" data-v="giderler" type="button"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM10 8h4M10 12h4"/></svg>Giderler</button>
+  <button class="tab" data-v="kartlar" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Kartlar</button>
   <button class="tab" data-v="odemeler" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Ödemeler</button>
   <button class="tab" data-v="okul" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/></svg>Okul</button>
-  <button class="tab" data-v="ayarlar" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ayarlar</button>
 </nav>
 
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
@@ -189,6 +202,19 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
 const TAX = {
   2026: { brackets: [[190000, .15], [400000, .20], [1000000, .27], [5300000, .35], [Infinity, .40]], genc: 400000, demirbas: 12000, bagkurMin: 10156.73 }
 };
+const PAY = { 2026: { brut: 33030, isv: 19.75, destekGun: 42.33 } };
+function payYear(Y, s) {
+  const known = PAY[Y], P = known || PAY[Math.max(...Object.keys(PAY).map(Number))], own = s.asgari && +s.asgari[Y];
+  return { brut: own || P.brut, isv: s.isvOran != null && s.isvOran !== '' ? +s.isvOran : P.isv, destekGun: s.destek ? (known ? known.destekGun : 0) : 0, known: !!(known || own) };
+}
+function bordro(f, Y, s) {
+  const p = payYear(Y, s || {}), gun = Math.min(30, Math.max(1, +f.gun || 30)), asg = p.brut / 30 * gun;
+  const brut = f.ucretTip === 'ozel' ? Math.max(+f.brut || 0, asg) : asg;
+  const isciSgk = brut * .14, isciIs = brut * .01, ex = Math.max(0, brut - asg);
+  const gv = ex * .85 * .15, damga = ex * .00759, net = brut - isciSgk - isciIs - gv - damga;
+  const isvSgk = brut * p.isv / 100, isvIs = brut * .02, destek = p.destekGun * gun;
+  return { gun, brut, net, isciSgk, isciIs, gv, damga, isvSgk, isvIs, destek, maliyet: brut + isvSgk + isvIs - destek, sgkOde: isciSgk + isciIs + isvSgk + isvIs + gv + damga - destek, known: p.known, isv: p.isv };
+}
 function taxYear(Y) { return TAX[Y] || TAX[Math.max(...Object.keys(TAX).map(Number))]; }
 function tarife(matrah, Y) {
   let tax = 0, prev = 0;
@@ -279,11 +305,19 @@ function calc(state, Y, opts) {
     }
   }
   const fixOcc = [];
+  const payOcc = [];
   for (const f of state.fix || []) {
     const st = f.start || `${Y}-01`, en = f.end || '9999-12';
     for (let m = 0; m < 12; m++) {
       const ym = `${Y}-${pad(m + 1)}`;
       if (ym < st || ym > en) continue;
+      if (f.type === 'calisan') {
+        if (cutoff && ymd(Y, m, 1) > cutoff) continue;
+        const b = bordro(f, Y, s); M[m].gider += b.maliyet; M[m].fixGider += b.maliyet;
+        const d = +f.day || 1, mm = d <= 15 ? m + 1 : m, yy = Y + Math.floor(mm / 12);
+        payOcc.push({ f, m, b, maasDate: ymd(yy, mm % 12, Math.min(d, lastDay(yy, mm % 12))), sgkDate: dueOn(Y, m + 1, 26) });
+        continue;
+      }
       const date = ymd(Y, m, Math.min(+f.day || 1, lastDay(Y, m)));
       if (!ok(date)) continue;
       const c = expCalc({ total: f.amount, kdvRate: f.kdvRate, cat: f.cat, pct: f.pct }, Infinity);
@@ -341,6 +375,11 @@ function calc(state, Y, opts) {
   M.forEach(mo => P.push({ key: `kdv-${Y}-${mo.m}`, type: 'kdv', date: mo.kdvDue, label: `KDV · ${MN[mo.m]}`, amount: mo.kdvPay, note: mo.carry > 0 ? `Devreden KDV ${Math.round(mo.carry)}` : '', est: mo.m > cm }));
   Q.forEach(q => P.push({ key: `gv-${Y}-${q.q}`, type: 'gecici', date: q.due, label: `Geçici vergi · ${q.q + 1}. dönem`, amount: q.pay, est: q.q * 3 + 2 > cm }));
   if (bk) for (let m = 0; m < 12; m++) P.push({ key: `bk-${Y}-${m}`, type: 'bagkur', date: dueOn(Y, m + 1, 31), label: `Bağ-Kur · ${MN[m]}`, amount: bk, est: m > cm });
+  const MNa = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  payOcc.forEach(o => { P.push({ key: `maas-${o.f.id}-${Y}-${o.m}`, type: 'maas', date: o.maasDate, label: `Maaş · ${o.f.name || 'Çalışan'} (${MNa[o.m]})`, amount: o.b.net, est: o.m > cm }); });
+  const sgkM = {}; payOcc.forEach(o => { (sgkM[o.m] ||= { date: o.sgkDate, amt: 0 }).amt += o.b.sgkOde; });
+  Object.entries(sgkM).forEach(([m, x]) => P.push({ key: `sgk-${Y}-${m}`, type: 'sgk', date: x.date, label: `SGK ve muhtasar · ${MNa[m]} (çalışanlar)`, amount: x.amt, est: +m > cm }));
+  for (const k of state.kart || []) if (k.son && +k.son.slice(0, 4) === Y) P.push({ key: `kart-${k.id}`, type: 'kart', date: k.son, label: `${k.kart || 'Kredi kartı'} ekstresi`, amount: +k.tutar || 0, est: false });
   fixOcc.forEach(o => P.push({ key: `fx-${o.f.id}-${o.date}`, type: 'sabit', date: o.date, label: o.f.name || 'Sabit gider', amount: o.amount, est: o.date > today }));
   P.push({ key: `gy1-${Y}`, type: 'yillik', date: A.due1, label: `Yıllık gelir vergisi ${Y} · 1. taksit`, amount: A.inst1, est: true, note: kalan < 0 ? `İade/mahsup ${Math.round(-kalan)}` : '' });
   P.push({ key: `gy2-${Y}`, type: 'yillik', date: A.due2, label: `Yıllık gelir vergisi ${Y} · 2. taksit`, amount: A.inst1, est: true });
@@ -372,7 +411,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const DEF = { year: new Date().getFullYear() < 2026 ? 2026 : new Date().getFullYear(), kdv: 20, stopaj: false, stopajRate: 20, genc: false, bagkur: true, bagkurAmt: 10156.73, demirbasLimit: 12000 };
-const S = { settings: { ...DEF }, inv: [], exp: [], fix: [], okul: [], paid: {} };
+const S = { settings: { ...DEF }, inv: [], exp: [], fix: [], okul: [], kart: [], paid: {} };
 let avg = false, view = 'ozet', gTab = 'exp', pTab = 'up';
 const LS = 'muhasebecim-v1';
 
@@ -387,7 +426,7 @@ let saveT;
 function persist() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
-    const data = JSON.parse(JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, okul: S.okul, paid: S.paid }));
+    const data = JSON.parse(JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, okul: S.okul, kart: S.kart, paid: S.paid }));
     idb.set('kv', 'state', data).catch(() => { try { localStorage.setItem(LS, JSON.stringify(data)); } catch (e) { toast('Kaydedilemedi! Yedek al.'); } });
   }, 150);
 }
@@ -397,7 +436,7 @@ async function loadState() {
   let d = null;
   try { d = await idb.get('kv', 'state'); } catch (e) { }
   if (!d) try { d = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { }
-  if (d) { S.inv = d.inv || []; S.exp = d.exp || []; S.fix = d.fix || []; S.okul = d.okul || []; S.paid = d.paid || {}; S.settings = { ...DEF, ...d.settings }; }
+  if (d) { S.inv = d.inv || []; S.exp = d.exp || []; S.fix = d.fix || []; S.okul = d.okul || []; S.kart = d.kart || []; S.paid = d.paid || {}; S.settings = { ...DEF, ...d.settings }; }
 }
 function upsert(kind, obj) {
   const arr = S[kind]; const i = arr.findIndex(x => x.id === obj.id);
@@ -413,6 +452,7 @@ function stick(msg) { const b = $('banner'); b.textContent = msg; b.hidden = !ms
 function go(v) {
   view = v;
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-current', t.dataset.v === v ? 'page' : 'false');
+  $('gear').style.borderColor = v === 'ayarlar' ? 'var(--acc)' : '';
   for (const s of document.querySelectorAll('section')) s.hidden = s.id !== 'v-' + v;
   if (location.hash.slice(1) !== v) try { history.replaceState(null, '', '#' + v); } catch (e) { }
   render(); window.scrollTo(0, 0);
@@ -427,6 +467,7 @@ function render() {
   if (view === 'giderler') renderExp(Y);
   if (view === 'odemeler') renderPays(Y, t);
   if (view === 'okul') renderOkul();
+  if (view === 'kartlar') renderKart();
   if (view === 'ayarlar') renderSet();
 }
 
@@ -489,7 +530,10 @@ function renderExp(Y) {
     const tot = l.reduce((a, e) => a + expCalc(e, lim).gider, 0);
     return `<div class="mhead">${MNL[+k.slice(5) - 1]} · düşülen ${fmt(tot)}</div><div class="card rows">` + l.map(e => { const c = expCalc(e, lim); return `<div data-exp="${esc(e.id)}" role="button" tabindex="0"><div class="gl">${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(e.thumb || '') ? `<img class="thumb" alt="" src="${e.thumb}">` : ''}<div><div class="t">${esc(e.vendor || catOf(e.cat).label)}</div><div class="s">${dTR(e.date)} · ${esc(catOf(e.cat).label)}${c.amort ? ' · amortisman' : ''}</div></div></div><div style="text-align:right"><div class="num t">${fmt2(c.total)}</div><div class="s num">KDV ${fmt(c.kdvDed)} · gider ${fmt(c.amort ? c.yearly : c.gider)}</div></div></div>`; }).join('') + '</div>';
   }).join('') : `<div class="empty card">${Y} için gider yok.<br>Fişin fotoğrafını çek, gerisini ben doldurayım.</div>`;
-  $('fixList').innerHTML = S.fix.length ? '<div class="card rows">' + S.fix.map(f => `<div data-fix="${esc(f.id)}" role="button" tabindex="0"><div><div class="t">${esc(f.name)}</div><div class="s">Her ayın ${+f.day || 1}'i · ${esc(catOf(f.cat).label)}${f.end ? ' · ' + esc(f.end) + ' bitiş' : ''}</div></div><div class="num t">${fmt2(+f.amount)}</div></div>`).join('') + '</div>' : '<div class="empty card">Kira, internet, telefon, muhasebeci ücreti gibi her ay tekrarlayan giderlerini ekle.</div>';
+  const cal = S.fix.filter(f => f.type === 'calisan'), nf = S.fix.filter(f => f.type !== 'calisan'), Yc = +S.settings.year;
+  $('fixList').innerHTML = (cal.length ? `<div class="mhead">Çalışanlar · aylık toplam maliyet ${fmt(cal.reduce((a, f) => a + bordro(f, Yc, S.settings).maliyet, 0))}</div><div class="card rows">` + cal.map(f => { const b = bordro(f, Yc, S.settings); return `<div data-fix="${esc(f.id)}" role="button" tabindex="0"><div><div class="t">${esc(f.name)}</div><div class="s">${+b.gun >= 30 ? 'Tam zamanlı' : 'Yarı zamanlı · ' + b.gun + ' gün'} · ${f.ucretTip === 'ozel' ? 'brüt ' + fmt(b.brut) : 'asgari ücret'} · net <span class="num">${fmt(b.net)}</span></div></div><div class="num t">${fmt(b.maliyet)}</div></div>`; }).join('') + '</div>' : '') +
+    (nf.length ? `<div class="mhead">Diğer sabit giderler</div><div class="card rows">` + nf.map(f => `<div data-fix="${esc(f.id)}" role="button" tabindex="0"><div><div class="t">${esc(f.name)}</div><div class="s">Her ayın ${+f.day || 1}'i · ${esc(catOf(f.cat).label)}${f.end ? ' · ' + esc(f.end) + ' bitiş' : ''}</div></div><div class="num t">${fmt2(+f.amount)}</div></div>`).join('') + '</div>' : '') ||
+    '<div class="empty card">Kira, internet, telefon, muhasebeci ücreti gibi her ay tekrarlayan giderlerini ve çalışanlarını ekle.</div>';
 }
 function renderPays(Y, t) {
   seg('pA', 'pB', pTab === 'up');
@@ -562,7 +606,9 @@ function renderSet() {
   const s = S.settings;
   $('sYear').innerHTML = [2026, 2027, 2028].map(y => `<option ${y === +s.year ? 'selected' : ''}>${y}</option>`).join('');
   $('sKdv').value = s.kdv; $('sStR').value = s.stopajRate; $('sSt').checked = !!s.stopaj; $('sGenc').checked = !!s.genc;
-  $('sBk').checked = !!s.bagkur; $('sBkA').value = String(s.bagkurAmt).replace('.', ','); $('sDem').value = s.demirbasLimit; $('bkRow').hidden = !s.bagkur;
+  $('sBk').checked = !!s.bagkur; $('sBkA').value = String(s.bagkurAmt).replace('.', ','); $('sDem').value = s.demirbasLimit;
+  { const Y = +s.year, p = payYear(Y, { ...s, destek: false }); $('sAsgY').textContent = Y; $('sAsg').value = String(r2(p.brut)).replace('.', ','); $('sIsv').value = String(p.isv).replace('.', ','); $('sDes').checked = !!s.destek;
+    $('sAsgNote').textContent = (PAY[Y] ? `${Y} resmi brüt asgari ücreti ${fmt2(PAY[Y].brut)}.` : `${Y} asgari ücreti uygulamada kayıtlı değil; açıklanınca buraya yaz.`) + ' İşveren SGK %19,75: 2 puanlık teşvikli oran (SGK borcun yoksa). Destek 2026 için günlük 42,33 TL.'; } $('bkRow').hidden = !s.bagkur;
   $('storeNote').textContent = 'Verilerin sadece bu telefonda saklanıyor, hiçbir sunucuya gitmiyor. Telefon değiştirirsen ya da Safari verilerini silersen kaybolur; ayda bir yedeği indirip iCloud Drive\'a kaydet. Fiş fotoğrafları yedeğe dahil değildir.';
 }
 
@@ -622,6 +668,73 @@ function expForm(e = {}, photoUrl) {
   if (!n) confirmDel(v('eDel'), () => { remove('exp', e.id); close(); });
   if (!photoUrl && e.photo) idb.get('photos', e.photo).then(b => { const pv = v('pv'); if (b && pv) { pv.src = URL.createObjectURL(b); pv.hidden = false; } }).catch(() => { });
   return { e, set: obj => { for (const [k, val] of Object.entries(obj)) { const el = v(k); if (el && val != null && val !== '') el.value = val; } upd(); }, photo: (id, thumb) => { e.photo = id; e.thumb = thumb; } };
+}
+function calisanForm(f) {
+  const n = !f, Y = +S.settings.year;
+  f = f ? { ...f } : { id: uid('fix'), kind: 'fix', type: 'calisan', name: '', gun: 30, ucretTip: 'asgari', brut: '', day: 1, start: `${Y}-01`, end: '' };
+  const part = +f.gun < 30;
+  open(`<h2 style="margin-top:0">${n ? 'Çalışan ekle' : 'Çalışanı düzenle'}</h2>
+  <label for="cN">Ad soyad</label><input id="cN" value="${esc(f.name)}" autocomplete="off">
+  <label>Çalışma şekli</label><div class="seg" style="margin-top:0"><button type="button" id="cTam" aria-pressed="${!part}">Tam zamanlı</button><button type="button" id="cYar" aria-pressed="${part}">Yarı zamanlı</button></div>
+  <div id="cGunRow" ${part ? '' : 'hidden'}><label for="cG">Ayda SGK prim günü</label><input id="cG" type="number" min="1" max="29" value="${part ? esc(f.gun) : 15}"><div class="note">Kısmi süreli çalışanda prim günü = aylık çalışma saati ÷ 7,5. Örn. ayda 112 saat → 15 gün. Bordrodaki gün sayısını yaz.</div></div>
+  <label>Ücret</label><div class="seg" style="margin-top:0"><button type="button" id="cAsg" aria-pressed="${f.ucretTip !== 'ozel'}">Asgari ücret</button><button type="button" id="cOz" aria-pressed="${f.ucretTip === 'ozel'}">Farklı brüt</button></div>
+  <div id="cBrRow" ${f.ucretTip === 'ozel' ? '' : 'hidden'}><label for="cB">Aylık brüt ücret</label><input id="cB" inputmode="decimal" value="${esc(f.brut === '' ? '' : String(f.brut).replace('.', ','))}"></div>
+  <div class="g2"><div><label for="cD">Maaş ödeme günü</label><input id="cD" type="number" min="1" max="31" value="${esc(f.day)}"></div><div><label for="cS">İşe başlama</label><input id="cS" type="month" value="${esc(f.start)}"></div></div>
+  <label for="cE">Ayrılış (opsiyonel)</label><input id="cE" type="month" value="${esc(f.end)}">
+  <div class="calcbox wf" id="cCalc"></div>
+  <div class="acts"><button class="btn p" id="cOk" type="button">Kaydet</button><button class="btn" id="cX" type="button">Vazgeç</button>${n ? '' : '<button class="btn d" id="cDel" type="button">Sil</button>'}</div>`);
+  let tam = !part, oz = f.ucretTip === 'ozel';
+  const read = () => ({ ...f, name: v('cN').value.trim(), gun: tam ? 30 : Math.min(29, Math.max(1, +v('cG').value || 15)), ucretTip: oz ? 'ozel' : 'asgari', brut: oz ? parseNum(v('cB').value) : '', day: Math.min(31, Math.max(1, +v('cD').value || 1)), start: v('cS').value || `${Y}-01`, end: v('cE').value });
+  const upd = () => {
+    const b = bordro(read(), Y, S.settings), row = (a, x, c = '') => `<div class="${c}"><span>${a}</span><span class="num">${fmt2(x)}</span></div>`;
+    v('cCalc').innerHTML = row(`Brüt ücret (${b.gun} gün)`, b.brut) + row('− İşçi SGK %14 + işsizlik %1', b.isciSgk + b.isciIs, 'sub') + (b.gv + b.damga > 0.5 ? row('− Gelir ve damga vergisi (tahmini)', b.gv + b.damga, 'sub') : '') + row('Çalışanın eline geçen', b.net, 'tot') +
+      row(`İşveren SGK %${String(b.isv).replace('.', ',')}`, b.isvSgk, 'sub') + row('İşveren işsizlik %2', b.isvIs, 'sub') + (b.destek ? row('− Asgari ücret desteği', b.destek, 'sub') : '') +
+      row('Aylık maliyetin (gider olarak düşülür)', b.maliyet, 'tot fin') + `<div class="sub" style="font-size:13px"><span>Her ay: maaş ${fmt(b.net)} çalışana, ${fmt(b.sgkOde)} ertesi ayın 26'sına kadar SGK ve vergi.${b.known ? '' : ` ${Y} asgari ücreti girilmedi; ${Object.keys(PAY).pop()} rakamıyla hesaplandı.`}</span></div>`;
+  };
+  const sw = (a, b, on) => { v(a).setAttribute('aria-pressed', on ? 'true' : 'false'); v(b).setAttribute('aria-pressed', on ? 'false' : 'true'); };
+  v('cTam').onclick = () => { tam = true; sw('cTam', 'cYar', true); v('cGunRow').hidden = true; upd(); };
+  v('cYar').onclick = () => { tam = false; sw('cTam', 'cYar', false); v('cGunRow').hidden = false; upd(); };
+  v('cAsg').onclick = () => { oz = false; sw('cAsg', 'cOz', true); v('cBrRow').hidden = true; upd(); };
+  v('cOz').onclick = () => { oz = true; sw('cAsg', 'cOz', false); v('cBrRow').hidden = false; upd(); };
+  body.querySelectorAll('input').forEach(x => x.addEventListener('input', upd)); upd();
+  v('cX').onclick = close;
+  v('cOk').onclick = () => { const x = read(); if (!x.name) { v('cN').focus(); return; } upsert('fix', x); close(); };
+  if (!n) confirmDel(v('cDel'), () => { remove('fix', f.id); close(); });
+}
+const ymNow = () => today().slice(0, 7);
+function renderKart() {
+  const L = S.kart, cur = ymNow(), by = {};
+  for (const k of L) (by[k.ay] ||= []).push(k);
+  const months = Object.keys(by).sort().reverse(), curL = by[cur] || [], tot = a => a.reduce((x, k) => x + (+k.tutar || 0), 0);
+  const show = curL.length ? cur : months[0];
+  if (!show) $('kartTop').innerHTML = '<div class="lbl">Kredi kartları</div><div class="empty" style="padding:18px 0 8px">Ekstre kesilince kartın adını, dönem borcunu ve son ödeme tarihini gir. Her ay toplam kart harcamanı burada görürsün.</div>';
+  else {
+    const sl = by[show], prevM = months[months.indexOf(show) + 1], prev = prevM ? tot(by[prevM]) : null, t = tot(sl), unpaid = sl.filter(k => !S.paid['kart-' + k.id]);
+    $('kartTop').innerHTML = `<div class="lbl">${esc(ayAd(show))} ekstreleri · toplam</div><div class="big num">${fmt(t)}</div><div class="split mut">${prev != null ? `<span>Önceki ay <b class="num">${fmt(prev)}</b> (${t >= prev ? '+' : '−'}${fmt(Math.abs(t - prev))})</span>` : ''}<span>Ödenmemiş <b class="num">${fmt(tot(unpaid))}</b></span></div>` +
+      `<div class="rows" style="margin:10px -18px 0">` + sl.sort((a, b) => (+b.tutar || 0) - (+a.tutar || 0)).map(k => `<div><div><div class="t">${esc(k.kart)}</div><div class="s">${k.son ? 'Son ödeme ' + dTR(k.son) : ''}${S.paid['kart-' + k.id] ? ' · ödendi' : ''}</div></div><div class="num t">${fmt2(+k.tutar || 0)}</div></div>`).join('') + '</div>';
+  }
+  const last = months.slice(0, 12).reverse(), mx = Math.max(1, ...last.map(m => tot(by[m])));
+  $('kartList').innerHTML = months.length ? `<h2>Aylara göre</h2><div class="card" style="padding:10px 14px">` + last.map(m => `<div class="kbar"><span class="mut">${MN[+m.slice(5) - 1]}${m.slice(2, 4) !== cur.slice(2, 4) ? " '" + m.slice(2, 4) : ''}</span><div class="bar" style="width:${tot(by[m]) / mx * 100}%"></div><span class="num">${fmt(tot(by[m]))}</span></div>`).join('') + '</div>' +
+    months.map(m => `<div class="mhead">${esc(ayAd(m))} · ${fmt(tot(by[m]))}</div><div class="card rows">` + by[m].map(k => `<div data-kart="${esc(k.id)}" role="button" tabindex="0"><div><div class="t">${esc(k.kart)}</div><div class="s">${k.son ? 'Son ödeme ' + dTR(k.son) : ''}${k.not ? ' · ' + esc(k.not) : ''}</div></div><div class="num t">${fmt2(+k.tutar || 0)}</div></div>`).join('') + '</div>').join('') : '';
+}
+function kartForm(k) {
+  const n = !k, names = [...new Set(S.kart.map(x => x.kart).filter(Boolean))], cur = ymNow();
+  const done = new Set(S.kart.filter(x => x.ay === cur).map(x => x.kart)), next = names.find(x => !done.has(x)) || '';
+  const prevSame = nm => S.kart.filter(x => x.kart === nm && x.son).sort((a, b) => b.ay.localeCompare(a.ay))[0];
+  const guessSon = (nm, ay) => { const p = prevSame(nm); const d = p ? +p.son.slice(8) : 10, [y, m] = ay.split('-').map(Number); const mm = p && p.son.slice(0, 7) > p.ay ? m : m - 1, yy = y + Math.floor(mm / 12), mo = ((mm % 12) + 12) % 12; return `${yy}-${String(mo + 1).padStart(2, '0')}-${String(Math.min(d, new Date(yy, mo + 1, 0).getDate())).padStart(2, '0')}`; };
+  k = k ? { ...k } : { id: uid('kart'), kind: 'kart', kart: next, ay: cur, tutar: '', son: next ? guessSon(next, cur) : '', not: '' };
+  open(`<h2 style="margin-top:0">${n ? 'Ekstre ekle' : 'Ekstreyi düzenle'}</h2>
+  <label for="kK">Kart</label><input id="kK" list="kNames" value="${esc(k.kart)}" placeholder="ör. Bonus, Axess, Maximum" autocomplete="off"><datalist id="kNames">${names.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+  <div class="g2"><div><label for="kA">Ekstre ayı</label><input id="kA" type="month" value="${esc(k.ay)}"></div><div><label for="kT">Dönem borcu</label><input id="kT" inputmode="decimal" value="${esc(k.tutar === '' ? '' : String(k.tutar).replace('.', ','))}" placeholder="0,00"></div></div>
+  <label for="kS">Son ödeme tarihi</label><input id="kS" type="date" value="${esc(k.son)}">
+  <label for="kN">Not</label><input id="kN" value="${esc(k.not)}">
+  <div class="acts"><button class="btn p" id="kOk" type="button">Kaydet</button>${n ? '<button class="btn" id="kMore" type="button">Kaydet, sonraki kart</button>' : ''}<button class="btn" id="kX" type="button">Vazgeç</button>${n ? '' : '<button class="btn d" id="kDel" type="button">Sil</button>'}</div>`);
+  if (n) v('kK').addEventListener('change', () => { const nm = v('kK').value.trim(); if (nm && prevSame(nm)) v('kS').value = guessSon(nm, v('kA').value || cur); });
+  const save1 = () => { const x = { ...k, kart: v('kK').value.trim(), ay: v('kA').value || cur, tutar: parseNum(v('kT').value), son: v('kS').value, not: v('kN').value.trim() }; if (!x.kart) { v('kK').focus(); return false; } if (!x.tutar) { v('kT').focus(); return false; } upsert('kart', x); return true; };
+  v('kX').onclick = close;
+  v('kOk').onclick = () => { if (save1()) close(); };
+  if (n) v('kMore').onclick = () => { if (save1()) kartForm(); };
+  if (!n) confirmDel(v('kDel'), () => { remove('kart', k.id); close(); });
 }
 function fixForm(f = {}) {
   const n = !f.id, Y = S.settings.year;
@@ -748,13 +861,13 @@ async function save(filename, data) {
 }
 $('csv').onclick = () => save(`muhasebecim-${S.settings.year}.csv`, csvText());
 $('cpy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); toast('Özet kopyalandı.'); } catch (e) { toast('Kopyalanamadı.'); } };
-$('bkp').onclick = () => save(`muhasebecim-yedek-${today()}.json`, JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, okul: S.okul, paid: S.paid }, null, 1));
+$('bkp').onclick = () => save(`muhasebecim-yedek-${today()}.json`, JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, okul: S.okul, kart: S.kart, paid: S.paid }, null, 1));
 $('imp').onclick = () => $('jsonFile').click();
 $('jsonFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); let n = 0;
-    for (const k of ['inv', 'exp', 'fix', 'okul']) for (const x of (Array.isArray(d[k]) ? d[k] : [])) { if (x && typeof x === 'object' && x.id) { const o = { ...x, kind: k }; const arr = S[k]; const i = arr.findIndex(y => y.id === o.id); i >= 0 ? arr[i] = o : arr.push(o); await put(o.id, o); n++; } }
+    for (const k of ['inv', 'exp', 'fix', 'okul', 'kart']) for (const x of (Array.isArray(d[k]) ? d[k] : [])) { if (x && typeof x === 'object' && x.id) { const o = { ...x, kind: k }; const arr = S[k]; const i = arr.findIndex(y => y.id === o.id); i >= 0 ? arr[i] = o : arr.push(o); await put(o.id, o); n++; } }
     if (d.settings) S.settings = { ...DEF, ...d.settings }; if (d.paid) S.paid = { ...S.paid, ...d.paid }; persist();
     toast(n + ' kayıt yüklendi.'); render();
   } catch (err) { toast('Dosya okunamadı.'); }
@@ -770,18 +883,22 @@ $('pA').onclick = () => { pTab = 'up'; render(); }; $('pB').onclick = () => { pT
 $('addInv').onclick = () => invForm(); $('scanInv').onclick = () => pick('inv');
 $('addExp').onclick = () => expForm(); $('scanExp').onclick = () => pick('exp');
 $('addFix').onclick = () => fixForm();
+$('addCal').onclick = () => calisanForm();
+$('addKart').onclick = () => kartForm();
+$('gear').onclick = () => go('ayarlar');
 $('addOkul').onclick = () => okulForm();
 const openRow = e => {
-  const r = e.target.closest('[data-inv],[data-exp],[data-fix],[data-okul]'); if (!r) return;
+  const r = e.target.closest('[data-inv],[data-exp],[data-fix],[data-okul],[data-kart]'); if (!r) return;
   if (r.dataset.inv) invForm(S.inv.find(x => x.id === r.dataset.inv));
   if (r.dataset.exp) expForm(S.exp.find(x => x.id === r.dataset.exp));
-  if (r.dataset.fix) fixForm(S.fix.find(x => x.id === r.dataset.fix));
+  if (r.dataset.fix) { const f = S.fix.find(x => x.id === r.dataset.fix); f && f.type === 'calisan' ? calisanForm(f) : fixForm(f); }
+  if (r.dataset.kart) kartForm(S.kart.find(x => x.id === r.dataset.kart));
   if (r.dataset.okul) okulForm(S.okul.find(x => x.id === r.dataset.okul));
 };
-['invList', 'expList', 'fixList', 'okulList'].forEach(id => { $(id).addEventListener('click', openRow); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); }); });
+['invList', 'expList', 'fixList', 'okulList', 'kartList'].forEach(id => { $(id).addEventListener('click', openRow); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); }); });
 $('payList').addEventListener('change', e => { const k = e.target.dataset.pk; if (!k) return; if (e.target.checked) S.paid[k] = true; else delete S.paid[k]; persist(); render(); });
 $('sBk').addEventListener('change', () => { $('bkRow').hidden = !$('sBk').checked; });
-$('saveSet').onclick = () => { S.settings = { ...S.settings, year: +$('sYear').value, kdv: parseNum($('sKdv').value) || 20, stopajRate: parseNum($('sStR').value) || 20, stopaj: $('sSt').checked, genc: $('sGenc').checked, bagkur: $('sBk').checked, bagkurAmt: parseNum($('sBkA').value) || 10156.73, demirbasLimit: parseNum($('sDem').value) || 12000 }; persist(); toast('Ayarlar kaydedildi.'); render(); };
+$('saveSet').onclick = () => { S.settings = { ...S.settings, year: +$('sYear').value, kdv: parseNum($('sKdv').value) || 20, stopajRate: parseNum($('sStR').value) || 20, stopaj: $('sSt').checked, genc: $('sGenc').checked, bagkur: $('sBk').checked, bagkurAmt: parseNum($('sBkA').value) || 10156.73, demirbasLimit: parseNum($('sDem').value) || 12000, isvOran: parseNum($('sIsv').value) || 19.75, destek: $('sDes').checked, asgari: { ...(S.settings.asgari || {}), [+$('sYear').value]: parseNum($('sAsg').value) || '' } }; persist(); toast('Ayarlar kaydedildi.'); render(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) close(); });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== view && $('v-' + h)) go(h); });
 
