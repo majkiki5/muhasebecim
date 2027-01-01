@@ -116,7 +116,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
     <div class="card" style="padding:10px 14px"><div class="bars" id="bars"></div><div class="note" style="margin:6px 0 2px"><span style="display:inline-block;width:10px;height:8px;background:var(--ink);border-radius:2px"></span> Gelir &nbsp; <span style="display:inline-block;width:10px;height:8px;background:var(--mut);opacity:.55;border-radius:2px"></span> Gider · soluk olanlar tahmin</div></div>
     <h2>Geçici vergi dönemleri</h2>
     <div class="card scroll"><table class="tbl" id="qt"></table></div>
-    <p class="note">Hesaplar 2026 gelir vergisi tarifesi, %15 geçici vergi ve senin girdiğin kayıtlarla yapılır. Kesin beyan için muhasebecinle kontrol et.</p>
+    <p class="note">Hesaplar <span id="tarY"></span> gelir vergisi tarifesi, %15 geçici vergi ve senin girdiğin kayıtlarla yapılır. Kesin beyan için muhasebecinle kontrol et.</p>
   </section>
 
   <section id="v-faturalar" hidden>
@@ -165,9 +165,9 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
         <div><label for="sStR">Stopaj oranı %</label><input id="sStR" inputmode="decimal"></div>
       </div>
       <label class="chk"><input type="checkbox" id="sSt"> Müşterilerim genelde %20 stopaj kesiyor (şirketlere kesilen SMM)</label>
-      <label class="chk"><input type="checkbox" id="sGenc"> Genç girişimci kazanç istisnası (yıllık 400.000 TL)</label>
+      <label class="chk"><input type="checkbox" id="sGenc"> Genç girişimci kazanç istisnası (yıllık <span id="sGencA"></span>)</label>
       <label class="chk"><input type="checkbox" id="sBk"> Bağ-Kur primi ödüyorum</label>
-      <div id="bkRow"><label for="sBkA">Aylık Bağ-Kur primi (TL)</label><input id="sBkA" inputmode="decimal"><div class="note">2026 en düşük, 5 puan indirimli: 10.156,73 TL. Prim gider olarak düşülür, ödemesi takip eden ayın sonundadır.</div></div>
+      <div id="bkRow"><label for="sBkA">Aylık Bağ-Kur primi (TL)</label><input id="sBkA" inputmode="decimal"><div class="note"><span id="sBkN"></span> Prim gider olarak düşülür, ödemesi takip eden ayın sonundadır.</div></div>
       <label for="sDem">Doğrudan gider yazılan demirbaş sınırı (TL, KDV hariç)</label><input id="sDem" inputmode="decimal">
       <h2 style="font-size:16px;margin:22px 0 0">Çalışanlar</h2>
       <div class="g2"><div><label for="sAsg">Brüt asgari ücret (<span id="sAsgY"></span>)</label><input id="sAsg" inputmode="decimal"></div><div><label for="sIsv">İşveren SGK oranı %</label><input id="sIsv" inputmode="decimal"></div></div>
@@ -180,7 +180,9 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
     <h2>Yedek</h2>
     <div class="acts"><button class="btn" id="bkp" type="button">Yedeği indir (JSON)</button><button class="btn" id="imp" type="button">Yedekten yükle</button></div>
     <p class="note" id="storeNote"></p>
-    <p class="note">Fiş okuma telefonun içinde çalışır, ücretsizdir; el yazısı ve buruşuk fişlerde yanılabilir. Bu uygulama bir hesap yardımcısıdır, mali müşavir değildir. Oranlar 2026 içindir; yeni yıl tarifesi açıklanınca güncellenmesi gerekir.</p>
+    <h2>Sıfırla</h2>
+    <div class="acts"><button class="btn" id="rst" type="button">Her şeyi sil, baştan başla</button></div>
+    <p class="note">Fiş okuma telefonun içinde çalışır, ücretsizdir; el yazısı ve buruşuk fişlerde yanılabilir. Bu uygulama bir hesap yardımcısıdır, mali müşavir değildir. Oranlar 2026 ve 2027 içindir; sonraki yılların tarifesi açıklanınca güncellenmesi gerekir.</p>
   </section>
 </div>
 
@@ -200,12 +202,13 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;d
 <script>
 // ==== CALC START ====
 const TAX = {
-  2026: { brackets: [[190000, .15], [400000, .20], [1000000, .27], [5300000, .35], [Infinity, .40]], genc: 400000, demirbas: 12000, bagkurMin: 10156.73 }
+  2026: { brackets: [[190000, .15], [400000, .20], [1000000, .27], [5300000, .35], [Infinity, .40]], genc: 400000, demirbas: 12000, bagkurMin: 10156.73 },
+  2027: { brackets: [[240000, .15], [500000, .20], [1270000, .27], [6700000, .35], [Infinity, .40]], genc: 500000, demirbas: 15000, bagkurMin: 13212.05 }
 };
-const PAY = { 2026: { brut: 33030, isv: 19.75, destekGun: 42.33 } };
+const PAY = { 2026: { brut: 33030, isv: 19.75, destekGun: 42.33 }, 2027: { brut: 42966, isv: 19.75, destekGun: 75.67 } };
 function payYear(Y, s) {
   const known = PAY[Y], P = known || PAY[Math.max(...Object.keys(PAY).map(Number))], own = s.asgari && +s.asgari[Y];
-  return { brut: own || P.brut, isv: s.isvOran != null && s.isvOran !== '' ? +s.isvOran : P.isv, destekGun: s.destek ? (known ? known.destekGun : 0) : 0, known: !!(known || own) };
+  return { brut: known ? Math.max(own || 0, P.brut) : own || P.brut, isv: s.isvOran != null && s.isvOran !== '' ? +s.isvOran : P.isv, destekGun: s.destek ? (known ? known.destekGun : 0) : 0, known: !!(known || own) };
 }
 function bordro(f, Y, s) {
   const p = payYear(Y, s || {}), gun = Math.min(30, Math.max(1, +f.gun || 30)), asg = p.brut / 30 * gun;
@@ -215,7 +218,13 @@ function bordro(f, Y, s) {
   const isvSgk = brut * p.isv / 100, isvIs = brut * .02, destek = p.destekGun * gun;
   return { gun, brut, net, isciSgk, isciIs, gv, damga, isvSgk, isvIs, destek, maliyet: brut + isvSgk + isvIs - destek, sgkOde: isciSgk + isciIs + isvSgk + isvIs + gv + damga - destek, known: p.known, isv: p.isv };
 }
-function taxYear(Y) { return TAX[Y] || TAX[Math.max(...Object.keys(TAX).map(Number))]; }
+function taxYear(Y) { const ys = Object.keys(TAX).map(Number); return TAX[Math.min(Math.max(Y, Math.min(...ys)), Math.max(...ys))]; }
+// Yıla bağlı ayarlar: eski tek değer yalnız 2026 ve öncesi içindir, sonraki yıllar s.yil[Y] ya da o yılın resmi tutarı
+function yearSet(s, Y) {
+  const T = taxYear(Y), o = Y <= 2026 ? s : (s.yil && s.yil[Y]) || {};
+  return { bagkur: +o.bagkurAmt || T.bagkurMin, demirbas: +o.demirbasLimit || T.demirbas };
+}
+const demLim = (s, date) => yearSet(s, +String(date || '').slice(0, 4) || 2026).demirbas;
 function tarife(matrah, Y) {
   let tax = 0, prev = 0;
   for (const [lim, r] of taxYear(Y).brackets) {
@@ -279,7 +288,6 @@ function calc(state, Y, opts) {
   const cutoff = opts.cutoff ? today : null;
   const tY = +today.slice(0, 4), tM = +today.slice(5, 7) - 1;
   const cm = tY === Y ? tM : (tY > Y ? 12 : -1); // months > cm are future
-  const limit = +s.demirbasLimit || T.demirbas;
   const M = Array.from({ length: 12 }, (_, m) => ({ m, inc: 0, incPlan: 0, outKdv: 0, inKdv: 0, stopaj: 0, gider: 0, varGider: 0, fixGider: 0, varKdv: 0, est: false }));
   const inYear = d => d && +d.slice(0, 4) === Y;
   const ok = d => !cutoff || d <= cutoff;
@@ -294,7 +302,7 @@ function calc(state, Y, opts) {
   }
   for (const e of state.exp || []) {
     if (!e.date || !ok(e.date)) continue;
-    const c = expCalc(e, limit), ey = +e.date.slice(0, 4), em = +e.date.slice(5, 7) - 1;
+    const c = expCalc(e, demLim(s, e.date)), ey = +e.date.slice(0, 4), em = +e.date.slice(5, 7) - 1;
     if (c.amort) {
       if (Y < ey || Y - ey >= c.life) continue;
       const mo = M[ey === Y ? em : 0];
@@ -325,7 +333,7 @@ function calc(state, Y, opts) {
       fixOcc.push({ date, f, amount: +f.amount || 0 });
     }
   }
-  const bk = s.bagkur ? (+s.bagkurAmt || T.bagkurMin) : 0;
+  const bk = s.bagkur ? yearSet(s, Y).bagkur : 0;
   if (bk) for (let m = 0; m < 12; m++) {
     if (cutoff && ymd(Y, m, 1) > cutoff) continue;
     M[m].gider += bk; M[m].fixGider += bk;
@@ -420,7 +428,7 @@ const idb = (() => {
   let dbp;
   const open = () => dbp ||= new Promise((res, rej) => { const r = indexedDB.open('muhasebecim', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('photos'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = (st, mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction(st, mode), q = fn(t.objectStore(st)); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
-  return { get: (st, k) => tx(st, 'readonly', s => s.get(k)), set: (st, k, v) => tx(st, 'readwrite', s => s.put(v, k)), del: (st, k) => tx(st, 'readwrite', s => s.delete(k)) };
+  return { get: (st, k) => tx(st, 'readonly', s => s.get(k)), set: (st, k, v) => tx(st, 'readwrite', s => s.put(v, k)), del: (st, k) => tx(st, 'readwrite', s => s.delete(k)), clear: st => tx(st, 'readwrite', s => s.clear()) };
 })();
 let saveT;
 function persist() {
@@ -461,7 +469,7 @@ function seg(a, b, on) { $(a).setAttribute('aria-pressed', on ? 'true' : 'false'
 
 function render() {
   const Y = +S.settings.year, t = today();
-  $('yearChip').textContent = Y + ' yılı';
+  $('yearChip').textContent = Y + ' yılı'; $('tarY').textContent = TAX[Y] ? Y : Object.keys(TAX).pop();
   if (view === 'ozet') renderOzet(Y, t);
   if (view === 'faturalar') renderInv(Y);
   if (view === 'giderler') renderExp(Y);
@@ -524,11 +532,10 @@ function renderInv(Y) {
 }
 function renderExp(Y) {
   seg('gA', 'gB', gTab === 'exp'); $('gExp').hidden = gTab !== 'exp'; $('gFix').hidden = gTab === 'exp';
-  const lim = +S.settings.demirbasLimit;
   const gs = groupByMonth(S.exp, Y);
   $('expList').innerHTML = gs.length ? gs.map(([k, l]) => {
-    const tot = l.reduce((a, e) => a + expCalc(e, lim).gider, 0);
-    return `<div class="mhead">${MNL[+k.slice(5) - 1]} · düşülen ${fmt(tot)}</div><div class="card rows">` + l.map(e => { const c = expCalc(e, lim); return `<div data-exp="${esc(e.id)}" role="button" tabindex="0"><div class="gl">${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(e.thumb || '') ? `<img class="thumb" alt="" src="${e.thumb}">` : ''}<div><div class="t">${esc(e.vendor || catOf(e.cat).label)}</div><div class="s">${dTR(e.date)} · ${esc(catOf(e.cat).label)}${c.amort ? ' · amortisman' : ''}</div></div></div><div style="text-align:right"><div class="num t">${fmt2(c.total)}</div><div class="s num">KDV ${fmt(c.kdvDed)} · gider ${fmt(c.amort ? c.yearly : c.gider)}</div></div></div>`; }).join('') + '</div>';
+    const tot = l.reduce((a, e) => a + expCalc(e, demLim(S.settings, e.date)).gider, 0);
+    return `<div class="mhead">${MNL[+k.slice(5) - 1]} · düşülen ${fmt(tot)}</div><div class="card rows">` + l.map(e => { const c = expCalc(e, demLim(S.settings, e.date)); return `<div data-exp="${esc(e.id)}" role="button" tabindex="0"><div class="gl">${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(e.thumb || '') ? `<img class="thumb" alt="" src="${e.thumb}">` : ''}<div><div class="t">${esc(e.vendor || catOf(e.cat).label)}</div><div class="s">${dTR(e.date)} · ${esc(catOf(e.cat).label)}${c.amort ? ' · amortisman' : ''}</div></div></div><div style="text-align:right"><div class="num t">${fmt2(c.total)}</div><div class="s num">KDV ${fmt(c.kdvDed)} · gider ${fmt(c.amort ? c.yearly : c.gider)}</div></div></div>`; }).join('') + '</div>';
   }).join('') : `<div class="empty card">${Y} için gider yok.<br>Fişin fotoğrafını çek, gerisini ben doldurayım.</div>`;
   const cal = S.fix.filter(f => f.type === 'calisan'), nf = S.fix.filter(f => f.type !== 'calisan'), Yc = +S.settings.year;
   $('fixList').innerHTML = (cal.length ? `<div class="mhead">Çalışanlar · aylık toplam maliyet ${fmt(cal.reduce((a, f) => a + bordro(f, Yc, S.settings).maliyet, 0))}</div><div class="card rows">` + cal.map(f => { const b = bordro(f, Yc, S.settings); return `<div data-fix="${esc(f.id)}" role="button" tabindex="0"><div><div class="t">${esc(f.name)}</div><div class="s">${+b.gun >= 30 ? 'Tam zamanlı' : 'Yarı zamanlı · ' + b.gun + ' gün'} · ${f.ucretTip === 'ozel' ? 'brüt ' + fmt(b.brut) : 'asgari ücret'} · net <span class="num">${fmt(b.net)}</span></div></div><div class="num t">${fmt(b.maliyet)}</div></div>`; }).join('') + '</div>' : '') +
@@ -602,13 +609,18 @@ function okulForm(r) {
   };
   if (!n) confirmDel(v('oDel'), () => { remove('okul', r.id); close(); });
 }
+function fillYear(Y) { // yıla göre değişen ayar alanları
+  const s = S.settings, T = taxYear(Y), o = yearSet(s, Y), p = payYear(Y, { ...s, destek: false }), tr = x => String(r2(x)).replace('.', ',');
+  $('sBkA').value = tr(o.bagkur); $('sDem').value = tr(o.demirbas); $('sGencA').textContent = fmt(T.genc);
+  $('sBkN').textContent = TAX[Y] ? `${Y} en düşük, 5 puan indirimli: ${fmt2(T.bagkurMin)}.` : `${Y} tutarı uygulamada kayıtlı değil.`;
+  $('sAsgY').textContent = Y; $('sAsg').value = tr(p.brut); $('sIsv').value = tr(p.isv);
+  $('sAsgNote').textContent = (PAY[Y] ? `${Y} resmi brüt asgari ücreti ${fmt2(PAY[Y].brut)}. Destek günlük ${fmt2(PAY[Y].destekGun)}.` : `${Y} asgari ücreti uygulamada kayıtlı değil; açıklanınca buraya yaz.`) + ' İşveren SGK %19,75: 2 puanlık teşvikli oran (SGK borcun yoksa).';
+}
 function renderSet() {
   const s = S.settings;
   $('sYear').innerHTML = [2026, 2027, 2028].map(y => `<option ${y === +s.year ? 'selected' : ''}>${y}</option>`).join('');
   $('sKdv').value = s.kdv; $('sStR').value = s.stopajRate; $('sSt').checked = !!s.stopaj; $('sGenc').checked = !!s.genc;
-  $('sBk').checked = !!s.bagkur; $('sBkA').value = String(s.bagkurAmt).replace('.', ','); $('sDem').value = s.demirbasLimit;
-  { const Y = +s.year, p = payYear(Y, { ...s, destek: false }); $('sAsgY').textContent = Y; $('sAsg').value = String(r2(p.brut)).replace('.', ','); $('sIsv').value = String(p.isv).replace('.', ','); $('sDes').checked = !!s.destek;
-    $('sAsgNote').textContent = (PAY[Y] ? `${Y} resmi brüt asgari ücreti ${fmt2(PAY[Y].brut)}.` : `${Y} asgari ücreti uygulamada kayıtlı değil; açıklanınca buraya yaz.`) + ' İşveren SGK %19,75: 2 puanlık teşvikli oran (SGK borcun yoksa). Destek 2026 için günlük 42,33 TL.'; } $('bkRow').hidden = !s.bagkur;
+  $('sBk').checked = !!s.bagkur; $('sDes').checked = !!s.destek; fillYear(+s.year); $('bkRow').hidden = !s.bagkur;
   $('storeNote').textContent = 'Verilerin sadece bu telefonda saklanıyor, hiçbir sunucuya gitmiyor. Telefon değiştirirsen ya da Safari verilerini silersen kaybolur; ayda bir yedeği indirip iCloud Drive\'a kaydet. Fiş fotoğrafları yedeğe dahil değildir.';
 }
 
@@ -644,7 +656,7 @@ function invForm(i = {}, photoUrl) {
   if (!n) confirmDel(v('fDel'), () => { remove('inv', i.id); close(); });
   return i;
 }
-function confirmDel(btn, fn) { let armed = false; btn.onclick = () => { if (armed) return fn(); armed = true; btn.textContent = 'Emin misin? Tekrar dokun'; setTimeout(() => { armed = false; if (btn.isConnected) btn.textContent = 'Sil'; }, 3000); }; }
+function confirmDel(btn, fn, label = 'Sil') { let armed = false; btn.onclick = () => { if (armed) return fn(); armed = true; btn.textContent = 'Emin misin? Tekrar dokun'; setTimeout(() => { armed = false; if (btn.isConnected) btn.textContent = label; }, 3000); }; }
 
 function expForm(e = {}, photoUrl) {
   const n = !e.id;
@@ -661,7 +673,7 @@ function expForm(e = {}, photoUrl) {
   <div class="calcbox" id="eCalc"></div>
   <div class="acts"><button class="btn p" id="eOk" type="button">Kaydet</button><button class="btn" id="eX" type="button">Vazgeç</button>${n ? '' : '<button class="btn d" id="eDel" type="button">Sil</button>'}</div>`);
   const read = () => ({ ...e, date: v('eD').value || today(), total: parseNum(v('eT').value), vendor: v('eV').value.trim(), cat: v('eC').value, kdvRate: +v('eK').value, kdvAmt: v('eKA').value.trim() === '' ? '' : parseNum(v('eKA').value), pct: v('eP').value.trim() === '' ? '' : parseNum(v('eP').value), kdvPct: v('ePK').value.trim() === '' ? '' : parseNum(v('ePK').value), life: +v('eL').value, desc: v('eN').value.trim() });
-  const upd = () => { const x = read(), c = expCalc(x, +S.settings.demirbasLimit); v('lifeRow').hidden = !c.amort; v('eCalc').innerHTML = `<div><span>KDV</span><span class="num">${fmt2(c.kdv)}</span></div><div><span>İndirilecek KDV</span><span class="num">${fmt2(c.kdvDed)}</span></div><div style="font-weight:600"><span>${c.amort ? `Yıllık amortisman (${c.life} yıl)` : 'Kazançtan düşülen'}</span><span class="num">${fmt2(c.amort ? c.yearly : c.gider)}</span></div>${c.amort ? `<div class="mut small">${fmt(+S.settings.demirbasLimit)} üstü demirbaş tek seferde değil, yıllara bölünerek düşülür.</div>` : ''}${x.cat === 'kisisel' ? '<div class="mut small">Kişisel harcamalar vergiden düşülmez.</div>' : ''}`; };
+  const upd = () => { const x = read(), c = expCalc(x, demLim(S.settings, x.date)); v('lifeRow').hidden = !c.amort; v('eCalc').innerHTML = `<div><span>KDV</span><span class="num">${fmt2(c.kdv)}</span></div><div><span>İndirilecek KDV</span><span class="num">${fmt2(c.kdvDed)}</span></div><div style="font-weight:600"><span>${c.amort ? `Yıllık amortisman (${c.life} yıl)` : 'Kazançtan düşülen'}</span><span class="num">${fmt2(c.amort ? c.yearly : c.gider)}</span></div>${c.amort ? `<div class="mut small">${fmt(+S.settings.demirbasLimit)} üstü demirbaş tek seferde değil, yıllara bölünerek düşülür.</div>` : ''}${x.cat === 'kisisel' ? '<div class="mut small">Kişisel harcamalar vergiden düşülmez.</div>' : ''}`; };
   body.querySelectorAll('input,select').forEach(x => x.addEventListener('input', upd)); upd();
   v('eX').onclick = close;
   v('eOk').onclick = () => { const x = read(); if (!x.total) { v('eT').focus(); return; } upsert('exp', x); close(); };
@@ -843,10 +855,10 @@ const pick = mode => { scanMode = mode; $('file').click(); };
 
 // ---------- export ----------
 function csvText() {
-  const Y = +S.settings.year, lim = +S.settings.demirbasLimit, q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"', n = x => (Math.round((x || 0) * 100) / 100).toFixed(2).replace('.', ',');
+  const Y = +S.settings.year, q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"', n = x => (Math.round((x || 0) * 100) / 100).toFixed(2).replace('.', ',');
   const L = ['Tür;Tarih;Karşı taraf;Açıklama;Kategori;Tutar (KDV hariç);KDV;Stopaj/İndirilen KDV;Düşülen gider;Durum'];
   for (const i of S.inv.filter(x => +x.date.slice(0, 4) === Y).sort((a, b) => a.date.localeCompare(b.date))) { const c = invCalc(i); L.push(['Gelir', i.date, q(i.client), q(i.desc), '', n(c.brut), n(c.kdv), n(c.stopaj), '', i.status === 'planlandi' ? 'Planlandı' : 'Kesildi'].join(';')); }
-  for (const e of S.exp.filter(x => +x.date.slice(0, 4) === Y).sort((a, b) => a.date.localeCompare(b.date))) { const c = expCalc(e, lim); L.push(['Gider', e.date, q(e.vendor), q(e.desc), q(catOf(e.cat).label), n(c.net), n(c.kdv), n(c.kdvDed), n(c.amort ? c.yearly : c.gider), c.amort ? 'Amortisman' : ''].join(';')); }
+  for (const e of S.exp.filter(x => +x.date.slice(0, 4) === Y).sort((a, b) => a.date.localeCompare(b.date))) { const c = expCalc(e, demLim(S.settings, e.date)); L.push(['Gider', e.date, q(e.vendor), q(e.desc), q(catOf(e.cat).label), n(c.net), n(c.kdv), n(c.kdvDed), n(c.amort ? c.yearly : c.gider), c.amort ? 'Amortisman' : ''].join(';')); }
   for (const f of S.fix) L.push(['Sabit gider (aylık)', f.start, q(f.name), '', q(catOf(f.cat).label), '', '', '', n(+f.amount), f.end ? 'Bitiş ' + f.end : ''].join(';'));
   return '﻿' + L.join('\r\n');
 }
@@ -862,6 +874,23 @@ async function save(filename, data) {
 $('csv').onclick = () => save(`muhasebecim-${S.settings.year}.csv`, csvText());
 $('cpy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); toast('Özet kopyalandı.'); } catch (e) { toast('Kopyalanamadı.'); } };
 $('bkp').onclick = () => save(`muhasebecim-yedek-${today()}.json`, JSON.stringify({ settings: S.settings, inv: S.inv, exp: S.exp, fix: S.fix, okul: S.okul, kart: S.kart, paid: S.paid }, null, 1));
+$('rst').onclick = () => {
+  const Y = Math.max(2026, new Date().getFullYear()), n = S.inv.length + S.exp.length + S.fix.length + S.okul.length + S.kart.length;
+  open(`<h2 style="margin-top:0">${Y} ile baştan başla</h2>
+    <p>${n} kayıt silinecek: faturalar, giderler, sabit giderler, çalışanlar, kartlar, okul hesapları, ödeme işaretleri ve fiş fotoğrafları. KDV ve stopaj gibi ayarların kalır, vergi yılı ${Y} olur.</p>
+    <p class="note"><b>Önce yedek al.</b> ${Y - 1} için ${Y} başında ödenecek vergiler (Aralık KDV'si, 4. dönem geçici vergi, yıllık beyan) ve devreden KDV de silinir. Fotoğraflar yedeğe girmez ve geri getirilemez.</p>
+    <div class="acts"><button class="btn p" id="rBk" type="button">Önce yedeği indir</button></div>
+    <div class="acts"><button class="btn" id="rOk" type="button" style="color:var(--bad)">Hepsini sil</button><button class="btn" id="rNo" type="button">Vazgeç</button></div>`);
+  v('rBk').onclick = () => $('bkp').click(); v('rNo').onclick = close;
+  confirmDel(v('rOk'), async () => {
+    const empty = { settings: { ...S.settings, year: Y }, inv: [], exp: [], fix: [], okul: [], kart: [], paid: {} };
+    clearTimeout(saveT);
+    try { await idb.set('kv', 'state', JSON.parse(JSON.stringify(empty))); } catch (e) { close(); persist(); return toast('Silinemedi, kayıtların duruyor.'); }
+    try { localStorage.removeItem(LS); } catch (e) { }
+    idb.clear('photos').catch(() => { });
+    Object.assign(S, empty); close(); go('ozet'); toast(`Sıfırlandı. ${Y} temiz başladı.`);
+  }, 'Hepsini sil');
+};
 $('imp').onclick = () => $('jsonFile').click();
 $('jsonFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -898,7 +927,14 @@ const openRow = e => {
 ['invList', 'expList', 'fixList', 'okulList', 'kartList'].forEach(id => { $(id).addEventListener('click', openRow); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); }); });
 $('payList').addEventListener('change', e => { const k = e.target.dataset.pk; if (!k) return; if (e.target.checked) S.paid[k] = true; else delete S.paid[k]; persist(); render(); });
 $('sBk').addEventListener('change', () => { $('bkRow').hidden = !$('sBk').checked; });
-$('saveSet').onclick = () => { S.settings = { ...S.settings, year: +$('sYear').value, kdv: parseNum($('sKdv').value) || 20, stopajRate: parseNum($('sStR').value) || 20, stopaj: $('sSt').checked, genc: $('sGenc').checked, bagkur: $('sBk').checked, bagkurAmt: parseNum($('sBkA').value) || 10156.73, demirbasLimit: parseNum($('sDem').value) || 12000, isvOran: parseNum($('sIsv').value) || 19.75, destek: $('sDes').checked, asgari: { ...(S.settings.asgari || {}), [+$('sYear').value]: parseNum($('sAsg').value) || '' } }; persist(); toast('Ayarlar kaydedildi.'); render(); };
+$('sYear').onchange = () => fillYear(+$('sYear').value);
+$('saveSet').onclick = () => {
+  const Y = +$('sYear').value, T = taxYear(Y), bk = parseNum($('sBkA').value), dm = parseNum($('sDem').value), old = S.settings;
+  const n = { ...old, year: Y, kdv: parseNum($('sKdv').value) || 20, stopajRate: parseNum($('sStR').value) || 20, stopaj: $('sSt').checked, genc: $('sGenc').checked, bagkur: $('sBk').checked, isvOran: parseNum($('sIsv').value) || 19.75, destek: $('sDes').checked, asgari: { ...(old.asgari || {}), [Y]: parseNum($('sAsg').value) || '' } };
+  if (Y <= 2026) { n.bagkurAmt = bk || T.bagkurMin; n.demirbasLimit = dm || T.demirbas; }
+  else n.yil = { ...(old.yil || {}), [Y]: { bagkurAmt: bk === T.bagkurMin ? '' : bk || '', demirbasLimit: dm === T.demirbas ? '' : dm || '' } }; // resmi tutarsa saklama
+  S.settings = n; persist(); toast('Ayarlar kaydedildi.'); render();
+};
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) close(); });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== view && $('v-' + h)) go(h); });
 
